@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.CurrencyRupee
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Update
@@ -189,7 +188,7 @@ object AboutScreen : Screen {
 
                 Column(modifier = Modifier.weight(1f)) {
                   Text(
-                    text = "mpvExtended",
+                    text = "MPV Onyx",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = cs.onPrimaryContainer,
@@ -359,23 +358,21 @@ object AboutScreen : Screen {
           Spacer(Modifier.height(8.dp))
         }
 
-        // Donate Section
+        // Support Section
         PreferenceSectionHeader(
           title = stringResource(id = R.string.pref_about_donate_title)
         )
 
         PreferenceCard {
-          // Ko-fi
+          // Ethereum
           Row(
             modifier = Modifier
               .fillMaxWidth()
               .clickable {
-                context.startActivity(
-                  Intent(
-                    Intent.ACTION_VIEW,
-                    context.getString(R.string.pref_about_donate_kofi_url).toUri(),
-                  ),
+                clipboardManager.setText(
+                  AnnotatedString("0xb55ca387e48859de59875e2629b1c2cb104ed79a"),
                 )
+                Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
               }
               .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -389,12 +386,12 @@ object AboutScreen : Screen {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = stringResource(id = R.string.pref_about_donate_kofi),
+                text = "Ethereum (ERC20)",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
               )
               Text(
-                text = stringResource(id = R.string.pref_about_donate_kofi_summary),
+                text = "0xb55ca387e48859de59875e2629b1c2cb104ed79a",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline,
               )
@@ -403,17 +400,13 @@ object AboutScreen : Screen {
 
           PreferenceDivider()
 
-          // PayPal
+          // Binance Pay
           Row(
             modifier = Modifier
               .fillMaxWidth()
               .clickable {
-                context.startActivity(
-                  Intent(
-                    Intent.ACTION_VIEW,
-                    context.getString(R.string.pref_about_donate_paypal_url).toUri(),
-                  ),
-                )
+                clipboardManager.setText(AnnotatedString("99510162"))
+                Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
               }
               .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -427,12 +420,51 @@ object AboutScreen : Screen {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = stringResource(id = R.string.pref_about_donate_paypal),
+                text = "Binance Pay ID",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
               )
               Text(
-                text = stringResource(id = R.string.pref_about_donate_paypal_summary),
+                text = "99510162",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline,
+              )
+            }
+          }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Contact Section
+        PreferenceSectionHeader(title = "Contact")
+
+        PreferenceCard {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clickable {
+                context.startActivity(
+                  Intent(Intent.ACTION_SENDTO, "mailto:hayderfaizan@yahoo.com".toUri()),
+                )
+              }
+              .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Info,
+              contentDescription = null,
+              modifier = Modifier.size(24.dp),
+              tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Email",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+              )
+              Text(
+                text = "hayderfaizan@yahoo.com",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline,
               )
@@ -441,20 +473,19 @@ object AboutScreen : Screen {
 
           PreferenceDivider()
 
-          // UPI
           Row(
             modifier = Modifier
               .fillMaxWidth()
               .clickable {
-                clipboardManager.setText(
-                  AnnotatedString(context.getString(R.string.pref_about_donate_upi_id)),
+                context.startActivity(
+                  Intent(Intent.ACTION_VIEW, "https://t.me/hayderfaizan".toUri()),
                 )
               }
               .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Icon(
-              imageVector = Icons.Filled.CurrencyRupee,
+              imageVector = Icons.Filled.Info,
               contentDescription = null,
               modifier = Modifier.size(24.dp),
               tint = MaterialTheme.colorScheme.primary,
@@ -462,12 +493,79 @@ object AboutScreen : Screen {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = stringResource(id = R.string.pref_about_donate_upi),
+                text = "Telegram",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
               )
               Text(
-                text = stringResource(id = R.string.pref_about_donate_upi_id),
+                text = "@hayderfaizan",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline,
+              )
+            }
+          }
+
+          PreferenceDivider()
+
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clickable {
+                context.startActivity(
+                  Intent(Intent.ACTION_VIEW, "https://www.linkedin.com/in/hayderfaizan".toUri()),
+                )
+              }
+              .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Info,
+              contentDescription = null,
+              modifier = Modifier.size(24.dp),
+              tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "LinkedIn",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+              )
+              Text(
+                text = "@hayderfaizan",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline,
+              )
+            }
+          }
+
+          PreferenceDivider()
+
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clickable {
+                clipboardManager.setText(AnnotatedString("@hayderfaizan"))
+                Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+              }
+              .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Info,
+              contentDescription = null,
+              modifier = Modifier.size(24.dp),
+              tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "WhatsApp",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+              )
+              Text(
+                text = "@hayderfaizan",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline,
               )

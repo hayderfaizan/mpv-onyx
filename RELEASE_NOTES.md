@@ -1,6 +1,6 @@
-# MPV Onyx v0.5.0
+# MPV Onyx v0.5.1
 
-First public release of MPV Onyx — a local-first Android media player built on mpv/libmpv, focused on fast playback, broad codec support, and original quality. No streaming services.
+MPV Onyx — a local-first Android media player built on mpv/libmpv, focused on fast playback, broad codec support, and original quality. No streaming services.
 
 ## Highlights
 
@@ -23,3 +23,7 @@ First public release of MPV Onyx — a local-first Android media player built on
 - Ethereum (ERC20): `0xb55ca387e48859de59875e2629b1c2cb104ed79a`
 - Binance Pay ID: `99510162`
 - Email: hayderfaizan@yahoo.com
+
+## Fixed in 0.5.1
+
+- About screen now shows MPV Onyx with the correct support and contact information.
