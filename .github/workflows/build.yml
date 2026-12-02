@@ -1,0 +1,23 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: chmod +x ./gradlew
+      - run: ./gradlew assembleStandardDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mpv-onyx-apks
+          path: app/build/outputs/apk/standard/debug/*.apk
