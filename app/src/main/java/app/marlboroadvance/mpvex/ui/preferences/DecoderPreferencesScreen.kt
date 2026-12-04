@@ -251,6 +251,36 @@ object DecoderPreferencesScreen : Screen {
 
               PreferenceDivider()
 
+              val hdrEnabled by preferences.hdrEnabled.collectAsState()
+              SwitchPreference(
+                value = hdrEnabled,
+                onValueChange = { preferences.hdrEnabled.set(it) },
+                title = { Text(stringResource(R.string.pref_decoder_hdr_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_decoder_hdr_summary),
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
+              )
+
+              PreferenceDivider()
+
+              val thermalGuard by preferences.thermalGuard.collectAsState()
+              SwitchPreference(
+                value = thermalGuard,
+                onValueChange = { preferences.thermalGuard.set(it) },
+                title = { Text(stringResource(R.string.pref_decoder_thermal_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_decoder_thermal_summary),
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
+              )
+
+              PreferenceDivider()
+
               val useYUV420p by preferences.useYUV420P.collectAsState()
               SwitchPreference(
                 value = useYUV420p,

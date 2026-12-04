@@ -267,23 +267,6 @@ object GesturePreferencesScreen : Screen {
             },
           )
 
-          val subtitleDragGesture by preferences.subtitleDragGesture.collectAsState()
-          SwitchPreference(
-            value = subtitleDragGesture,
-            onValueChange = { preferences.subtitleDragGesture.set(it) },
-            title = {
-              Text(
-                text = stringResource(id = R.string.pref_gesture_subtitle_drag_title),
-              )
-            },
-            summary = {
-              Text(
-                text = stringResource(id = R.string.pref_gesture_subtitle_drag_summary),
-                color = MaterialTheme.colorScheme.outline,
-              )
-            },
-          )
-
           val doubleTapKeyCodes =
             listOf(
               CustomKeyCodes.DoubleTapLeft,

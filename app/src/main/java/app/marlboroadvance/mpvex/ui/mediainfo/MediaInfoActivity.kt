@@ -13,9 +13,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,11 +27,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.SdCard
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,10 +70,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
 import androidx.core.content.FileProvider
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
@@ -96,10 +112,15 @@ class MediaInfoActivity : ComponentActivity() {
 
       MpvexTheme {
         Surface {
+          val density = LocalDensity.current
+          CompositionLocalProvider(
+            LocalDensity provides Density(density.density * 0.8f, density.fontScale),
+          ) {
           MediaInfoScreen(
             onBack = { finish() },
             isDarkMode = isDarkMode,
           )
+          }
         }
       }
     }
@@ -327,6 +348,7 @@ class MediaInfoActivity : ComponentActivity() {
     }
   }
 
+  @OptIn(ExperimentalLayoutApi::class)
   @Composable
   private fun MediaInfoContent(mediaInfo: MediaInfoOps.MediaInfoData, fileName: String, fullMediaInfoText: String?) {
     if (fullMediaInfoText == null) {
@@ -339,35 +361,328 @@ class MediaInfoActivity : ComponentActivity() {
       return
     }
 
-    // Parse the text output into sections
     val sections = parseMediaInfoText(fullMediaInfoText)
+    var selectedTab by remember { mutableStateOf(0) }
+    val tabs = listOf(
+      "Overview" to Icons.Filled.Info,
+      "Video" to Icons.Filled.VideoLibrary,
+      "Audio" to Icons.Filled.Audiotrack,
+      "Subtitles" to Icons.Filled.Subtitles,
+    )
 
-    Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      sections.forEach { section ->
-        MediaInfoSection(section)
+    Column(modifier = Modifier.fillMaxSize()) {
+      Column(
+        modifier = Modifier
+          .weight(1f)
+          .verticalScroll(rememberScrollState())
+          .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        when (selectedTab) {
+          0 -> {
+            MediaInfoHeaderCard(mediaInfo, fileName)
+            val badges = formatBadges(mediaInfo)
+            if (badges.isNotEmpty()) {
+              FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                badges.forEach { badge ->
+                  Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                  ) {
+                    Text(
+                      text = badge,
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.onSecondaryContainer,
+                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                  }
+                }
+              }
+            }
+            MediaInfoTiles(mediaInfo)
+            MediaTracksSummary(mediaInfo)
+            sections.filter { it.name.startsWith("General", ignoreCase = true) }
+              .forEach { section -> MediaInfoSection(section) }
+          }
+          1 -> {
+            val videoSections = sections.filter { it.name.startsWith("Video", ignoreCase = true) }
+            if (videoSections.isEmpty()) Text("No video track information")
+            videoSections.forEach { section -> MediaInfoSection(section) }
+          }
+          2 -> {
+            val audioSections = sections.filter { it.name.startsWith("Audio", ignoreCase = true) }
+            if (audioSections.isEmpty()) Text("No audio track information")
+            audioSections.forEach { section -> MediaInfoSection(section) }
+          }
+          else -> {
+            val textSections = sections.filter {
+              it.name.startsWith("Text", ignoreCase = true) || it.name.contains("Subtitle", ignoreCase = true)
+            }
+            if (textSections.isEmpty()) Text("No subtitle track information")
+            textSections.forEach { section -> MediaInfoSection(section) }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+          text = "Generated by MPV Onyx using MediaInfoLib",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+          textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
       }
 
-      Spacer(modifier = Modifier.height(8.dp))
-
-      // Footer
-      Text(
-        text = "Generated by mpvEx using MediaInfoLib",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      Row(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(vertical = 12.dp),
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-      )
-
-      Spacer(modifier = Modifier.height(8.dp))
+          .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        tabs.forEachIndexed { index, (label, icon) ->
+          val selected = selectedTab == index
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.clickable { selectedTab = index },
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(16.dp),
+                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+        }
+      }
     }
+  }
+
+  @Composable
+  private fun MediaInfoHeaderCard(mediaInfo: MediaInfoOps.MediaInfoData, fileName: String) {
+    Card(
+      modifier = Modifier.fillMaxWidth(),
+      colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+      ),
+      shape = MaterialTheme.shapes.large,
+    ) {
+      Row(
+        modifier = Modifier.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Movie,
+            contentDescription = null,
+            modifier = Modifier
+              .padding(14.dp)
+              .size(30.dp),
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+          )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          val container = mediaInfo.general.format.ifEmpty { "Media" }
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primaryContainer,
+          ) {
+            Text(
+              text = container.uppercase(),
+              style = MaterialTheme.typography.labelSmall,
+              fontWeight = FontWeight.Bold,
+              color = MaterialTheme.colorScheme.onPrimaryContainer,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+          }
+          Text(
+            text = fileName,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+    }
+  }
+
+  @Composable
+  private fun MediaInfoTiles(mediaInfo: MediaInfoOps.MediaInfoData) {
+    val video = mediaInfo.videoStreams.firstOrNull()
+    val width = video?.width?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+    val height = video?.height?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+    val resolution = if (width > 0 && height > 0) "${width}x$height" else "—"
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        InfoTile(Icons.Filled.AspectRatio, "Resolution", resolution, Modifier.weight(1f))
+        InfoTile(Icons.Filled.SdCard, "File Size", mediaInfo.general.fileSize.ifEmpty { "—" }, Modifier.weight(1f))
+      }
+      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        InfoTile(Icons.Outlined.Timer, "Duration", mediaInfo.general.duration.ifEmpty { "—" }, Modifier.weight(1f))
+        InfoTile(Icons.Outlined.Speed, "Bitrate", mediaInfo.general.overallBitRate.ifEmpty { "—" }, Modifier.weight(1f))
+      }
+    }
+  }
+
+  @Composable
+  private fun InfoTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+      modifier = modifier,
+      colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+      ),
+      shape = MaterialTheme.shapes.large,
+    ) {
+      Row(
+        modifier = Modifier.padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Surface(
+          shape = RoundedCornerShape(10.dp),
+          color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+          Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier
+              .padding(8.dp)
+              .size(20.dp),
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+          )
+        }
+        Column {
+          Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+    }
+  }
+
+  @Composable
+  private fun MediaTracksSummary(mediaInfo: MediaInfoOps.MediaInfoData) {
+    Card(
+      modifier = Modifier.fillMaxWidth(),
+      colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+      ),
+      shape = MaterialTheme.shapes.large,
+    ) {
+      Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Text(
+          text = "Media Tracks Summary",
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.Bold,
+          color = MaterialTheme.colorScheme.primary,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+          TrackCount(Icons.Filled.VideoLibrary, "${mediaInfo.videoStreams.size} Video")
+          TrackCount(Icons.Filled.Audiotrack, "${mediaInfo.audioStreams.size} Audio")
+          if (mediaInfo.textStreams.isNotEmpty()) {
+            TrackCount(Icons.Filled.Subtitles, "${mediaInfo.textStreams.size} Subtitles")
+          }
+        }
+      }
+    }
+  }
+
+  @Composable
+  private fun TrackCount(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+      ) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          modifier = Modifier
+            .padding(7.dp)
+            .size(18.dp),
+          tint = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+      }
+      Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Medium,
+      )
+    }
+  }
+
+  private fun formatBadges(mediaInfo: MediaInfoOps.MediaInfoData): List<String> {
+    val badges = mutableListOf<String>()
+    when (mediaInfo.general.format) {
+      "Matroska" -> badges.add("MKV")
+      "MPEG-4" -> badges.add("MP4")
+      "" -> {}
+      else -> badges.add(mediaInfo.general.format)
+    }
+    val video = mediaInfo.videoStreams.firstOrNull()
+    if (video != null) {
+      val height = video.height.filter { it.isDigit() }.toIntOrNull() ?: 0
+      if (height > 0) badges.add("${height}p")
+      when (video.format.uppercase()) {
+        "AVC" -> badges.add("H.264")
+        "HEVC" -> badges.add("H.265")
+        "" -> {}
+        else -> badges.add(video.format)
+      }
+      when {
+        video.hdrFormat.contains("Dolby Vision", ignoreCase = true) -> badges.add("Dolby Vision")
+        video.hdrFormat.contains("HDR10+", ignoreCase = true) -> badges.add("HDR10+")
+        video.hdrFormat.contains("HDR10", ignoreCase = true) -> badges.add("HDR10")
+        video.hdrFormat.contains("HLG", ignoreCase = true) -> badges.add("HLG")
+      }
+      if (video.bitDepth.contains("10")) badges.add("10-bit")
+      val fps = video.frameRate.replace(",", ".").filter { it.isDigit() || it == '.' }.toDoubleOrNull()
+      if (fps != null && fps > 0) badges.add("${fps.toInt()} fps")
+    }
+    val audio = mediaInfo.audioStreams.firstOrNull()
+    if (audio != null && audio.format.isNotEmpty()) {
+      badges.add(audio.format)
+    }
+    return badges.distinct().take(8)
   }
 
   private fun parseMediaInfoText(text: String): List<InfoSection> {

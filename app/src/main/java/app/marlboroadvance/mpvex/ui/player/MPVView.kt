@@ -111,6 +111,7 @@ class MPVView(
       if (decoderPreferences.tryHWDecoding.get()) decoderMode.hwdec else "no",
     )
     MPVLib.setOptionString("hwdec-codecs", "all")
+    MPVLib.setOptionString("target-colorspace-hint", if (decoderPreferences.hdrEnabled.get()) "yes" else "no")
 
     if (decoderPreferences.useYUV420P.get()) {
       MPVLib.setOptionString("vf", "format=yuv420p")

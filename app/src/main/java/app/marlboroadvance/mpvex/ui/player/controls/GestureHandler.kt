@@ -56,7 +56,6 @@ import `is`.xyz.mpv.MPVLib
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.GesturePreferences
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
-import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.components.LeftSideOvalShape
 import app.marlboroadvance.mpvex.presentation.components.RightSideOvalShape
@@ -84,7 +83,6 @@ fun GestureHandler(
   val playerPreferences = koinInject<PlayerPreferences>()
   val audioPreferences = koinInject<AudioPreferences>()
   val gesturePreferences = koinInject<GesturePreferences>()
-  val subtitlesPreferences = koinInject<SubtitlesPreferences>()
   val panelShown by viewModel.panelShown.collectAsState()
   val allowGesturesInPanels by playerPreferences.allowGesturesInPanels.collectAsState()
   val paused by MPVLib.propBoolean["pause"].collectAsState()
@@ -115,7 +113,6 @@ fun GestureHandler(
   val panAndZoomEnabled by playerPreferences.panAndZoomEnabled.collectAsState()
   val horizontalSwipeToSeek by playerPreferences.horizontalSwipeToSeek.collectAsState()
   val horizontalSwipeSensitivity by playerPreferences.horizontalSwipeSensitivity.collectAsState()
-  val subtitleDragGesture by gesturePreferences.subtitleDragGesture.collectAsState()
   var isLongPressing by remember { mutableStateOf(false) }
   var isDynamicSpeedControlActive by remember { mutableStateOf(false) }
   var dynamicSpeedStartX by remember { mutableStateOf(0f) }
@@ -331,8 +328,8 @@ fun GestureHandler(
           } while (event.changes.any { it.pressed })
         }
       }
-      .pointerInput(areControlsLocked, multipleSpeedGesture, brightnessGesture, volumeGesture, subtitleDragGesture) {
-        if ((!brightnessGesture && !volumeGesture && !subtitleDragGesture && multipleSpeedGesture <= 0f) || areControlsLocked) return@pointerInput
+      .pointerInput(areControlsLocked, multipleSpeedGesture, brightnessGesture, volumeGesture) {
+        if ((!brightnessGesture && !volumeGesture && multipleSpeedGesture <= 0f) || areControlsLocked) return@pointerInput
 
         awaitEachGesture {
           val down = awaitFirstDown(requireUnconsumed = false)
@@ -353,10 +350,6 @@ fun GestureHandler(
           val brightnessGestureSens = 0.001f
           val volumeGestureSens = 0.017f
           val mpvVolumeGestureSens = 0.017f
-
-          // State for subtitle drag gesture
-          var subtitleStartPos = subtitlesPreferences.subPos.get()
-          var lastSubtitlePos = subtitleStartPos
 
           // Original speed for long press
           var originalSpeed = playbackSpeed ?: 1f
@@ -429,15 +422,7 @@ fun GestureHandler(
                       gestureType = if (abs(deltaX) > abs(deltaY) * 1.5f) {
                         "horizontal"
                       } else if (abs(deltaY) > abs(deltaX) * 1.5f) {
-                        val hasSubtitles = (MPVLib.getPropertyString("sid")?.toIntOrNull() ?: 0) > 0
-                        val inSubtitleZone = subtitleDragGesture && hasSubtitles && startPosition.y > size.height * 0.80f
-                        when {
-                          // Wait for a deliberate drag before taking over the bottom zone,
-                          // so control/brightness swipes starting low don't move subtitles.
-                          inSubtitleZone && abs(deltaY) <= 48f -> null
-                          inSubtitleZone -> "subtitle"
-                          else -> "vertical"
-                        }
+                        "vertical"
                       } else {
                         null
                       }
@@ -460,13 +445,6 @@ fun GestureHandler(
                           lastVolumeValue = currentVolume
                           lastMPVVolumeValue = currentMPVVolume ?: 100
                           lastBrightnessValue = currentBrightness
-                        }
-                      }
-                      "subtitle" -> {
-                        if (!isLongPressing) {
-                          isVerticalGestureActive = true
-                          subtitleStartPos = subtitlesPreferences.subPos.get()
-                          lastSubtitlePos = subtitleStartPos
                         }
                       }
                     }
@@ -595,20 +573,6 @@ fun GestureHandler(
                         change.consume()
                       }
                     }
-                    "subtitle" -> {
-                      if (!isLongPressing) {
-                        val amount = currentPosition.y - startPosition.y
-                        val newSubPos = (subtitleStartPos + (amount / size.height.toFloat() * 100f))
-                          .toInt()
-                          .coerceIn(0, 100)
-                        if (newSubPos != lastSubtitlePos) {
-                          MPVLib.setPropertyInt("sub-pos", newSubPos)
-                          lastSubtitlePos = newSubPos
-                          haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        change.consume()
-                      }
-                    }
                   }
                 }
               }
@@ -625,10 +589,6 @@ fun GestureHandler(
                       lastMPVVolumeValue = currentMPVVolume ?: 100
                       lastBrightnessValue = currentBrightness
                     }
-                  }
-                  "subtitle" -> {
-                    subtitlesPreferences.subPos.set(lastSubtitlePos)
-                    isVerticalGestureActive = false
                   }
                 }
                 gestureType = null
@@ -669,10 +629,6 @@ fun GestureHandler(
                 lastMPVVolumeValue = currentMPVVolume ?: 100
                 lastBrightnessValue = currentBrightness
               }
-            }
-            "subtitle" -> {
-              subtitlesPreferences.subPos.set(lastSubtitlePos)
-              isVerticalGestureActive = false
             }
           }
         }

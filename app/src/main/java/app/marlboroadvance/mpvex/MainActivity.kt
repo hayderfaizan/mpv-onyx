@@ -19,6 +19,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -82,7 +84,12 @@ class MainActivity : ComponentActivity() {
 
       MpvexTheme {
         Surface {
-          Navigator()
+          val density = LocalDensity.current
+          CompositionLocalProvider(
+            LocalDensity provides Density(density.density * 0.8f, density.fontScale),
+          ) {
+            Navigator()
+          }
         }
       }
     }

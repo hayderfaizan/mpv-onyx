@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.util.Log
 import android.view.KeyEvent
@@ -29,6 +30,9 @@ import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -41,6 +45,7 @@ import app.marlboroadvance.mpvex.domain.playbackstate.repository.PlaybackStateRe
 import app.marlboroadvance.mpvex.preferences.AdvancedPreferences
 import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
+import app.marlboroadvance.mpvex.preferences.DecoderPreferences
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerControls
@@ -137,6 +142,10 @@ class PlayerActivity :
    * Preferences for browser settings.
    */
   private val browserPreferences: BrowserPreferences by inject()
+  private val decoderPreferences: DecoderPreferences by inject()
+
+  private var thermalStatusListener: PowerManager.OnThermalStatusChangedListener? = null
+  private var thermalGuardActive = false
 
   /**
    * Manager for file operations.
@@ -339,6 +348,7 @@ class PlayerActivity :
     setupAudio()
     setupBackPressHandler()
     setupPlayerControls()
+    setupThermalGuard()
     setupPipHelper()
     setupMediaSession()
 
@@ -488,6 +498,10 @@ class PlayerActivity :
   private fun setupPlayerControls() {
     binding.controls.setContent {
       MpvexTheme {
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+          LocalDensity provides Density(density.density * 0.9f, density.fontScale),
+        ) {
         PlayerControls(
           viewModel = viewModel,
           onBackPress = {
@@ -496,6 +510,7 @@ class PlayerActivity :
           },
           modifier = Modifier,
         )
+        }
       }
     }
   }
@@ -567,7 +582,57 @@ class PlayerActivity :
   }
 
   @RequiresApi(Build.VERSION_CODES.P)
+  private fun setupThermalGuard() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    if (!decoderPreferences.thermalGuard.get()) return
+    val powerManager = getSystemService(PowerManager::class.java) ?: return
+    val listener = PowerManager.OnThermalStatusChangedListener { status ->
+      runOnUiThread {
+        if (status >= PowerManager.THERMAL_STATUS_MODERATE) {
+          activateThermalGuard()
+        } else {
+          deactivateThermalGuard()
+        }
+      }
+    }
+    thermalStatusListener = listener
+    powerManager.addThermalStatusListener(mainExecutor, listener)
+    if (powerManager.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE) {
+      activateThermalGuard()
+    }
+  }
+
+  private fun activateThermalGuard() {
+    if (thermalGuardActive) return
+    thermalGuardActive = true
+    runCatching {
+      MPVLib.setPropertyString("deband", "no")
+      if (decoderPreferences.debanding.get() == Debanding.CPU) {
+        MPVLib.command("vf", "remove", "@deband")
+      }
+    }
+    viewModel.showToast(getString(app.marlboroadvance.mpvex.R.string.toast_thermal_guard))
+  }
+
+  private fun deactivateThermalGuard() {
+    if (!thermalGuardActive) return
+    thermalGuardActive = false
+    runCatching {
+      when (decoderPreferences.debanding.get()) {
+        Debanding.GPU -> MPVLib.setPropertyString("deband", "yes")
+        Debanding.CPU -> MPVLib.command("vf", "add", "@deband:gradfun=radius=12")
+        Debanding.None -> {}
+      }
+    }
+  }
+
   override fun onDestroy() {
+    thermalStatusListener?.let { listener ->
+      runCatching {
+        getSystemService(PowerManager::class.java)?.removeThermalStatusListener(listener)
+      }
+    }
+    thermalStatusListener = null
     Log.d(TAG, "PlayerActivity onDestroy")
 
     runCatching {
