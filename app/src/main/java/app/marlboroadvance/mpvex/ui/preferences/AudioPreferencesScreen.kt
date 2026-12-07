@@ -28,6 +28,7 @@ import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
 import app.marlboroadvance.mpvex.presentation.Screen
 import app.marlboroadvance.mpvex.ui.utils.LocalBackStack
+import app.marlboroadvance.mpvex.utils.media.AudioFilters
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ListPreference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
@@ -147,6 +148,88 @@ object AudioPreferencesScreen : Screen {
             onValueChange = { preferences.automaticBackgroundPlayback.set(it) },
             title = { Text(stringResource(R.string.background_playback_title)) },
           )
+
+          PreferenceDivider()
+          val audioOnlyMode by preferences.audioOnlyMode.collectAsState()
+          SwitchPreference(
+            value = audioOnlyMode,
+            onValueChange = { preferences.audioOnlyMode.set(it) },
+            title = { Text(stringResource(R.string.pref_audio_only_title)) },
+            summary = {
+              Text(
+                stringResource(R.string.pref_audio_only_summary),
+                color = MaterialTheme.colorScheme.outline,
+              )
+            },
+          )
+
+          PreferenceDivider()
+          val equalizerEnabled by preferences.equalizerEnabled.collectAsState()
+          SwitchPreference(
+            value = equalizerEnabled,
+            onValueChange = { preferences.equalizerEnabled.set(it) },
+            title = { Text(stringResource(R.string.pref_audio_equalizer_title)) },
+            summary = {
+              Text(
+                stringResource(R.string.pref_audio_equalizer_summary),
+                color = MaterialTheme.colorScheme.outline,
+              )
+            },
+          )
+
+          if (equalizerEnabled) {
+            PreferenceDivider()
+            val equalizerPreset by preferences.equalizerPreset.collectAsState()
+            val equalizerGains by preferences.equalizerGains.collectAsState()
+            val gains = AudioFilters.parseGains(equalizerGains)
+            ListPreference(
+              value = equalizerPreset,
+              onValueChange = { preset ->
+                preferences.equalizerPreset.set(preset)
+                if (preset != "custom") {
+                  preferences.equalizerGains.set(AudioFilters.gainsToString(AudioFilters.gainsForPreset(preset)))
+                }
+              },
+              values = AudioFilters.presets.keys.toList() + "custom",
+              valueToText = { AnnotatedString(it.replaceFirstChar { c -> c.uppercase() }) },
+              title = { Text(stringResource(R.string.pref_audio_equalizer_preset_title)) },
+              summary = {
+                Text(
+                  equalizerPreset.replaceFirstChar { c -> c.uppercase() },
+                  color = MaterialTheme.colorScheme.outline,
+                )
+              },
+            )
+            AudioFilters.frequencies.forEachIndexed { index, freq ->
+              val label = if (freq >= 1000) "${freq / 1000} kHz" else "$freq Hz"
+              val gain = gains.getOrElse(index) { 0 }
+              PreferenceDivider()
+              SliderPreference(
+                value = gain.toFloat(),
+                onValueChange = { newGain ->
+                  val updated = AudioFilters.parseGains(preferences.equalizerGains.get()).toMutableList()
+                  updated[index] = newGain.toInt()
+                  preferences.equalizerGains.set(AudioFilters.gainsToString(updated))
+                  preferences.equalizerPreset.set("custom")
+                },
+                title = { Text(label) },
+                valueRange = -12f..12f,
+                summary = {
+                  Text(
+                    if (gain == 0) "0 dB" else "${if (gain > 0) "+" else ""}$gain dB",
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
+                onSliderValueChange = { newGain ->
+                  val updated = AudioFilters.parseGains(preferences.equalizerGains.get()).toMutableList()
+                  updated[index] = newGain.toInt()
+                  preferences.equalizerGains.set(AudioFilters.gainsToString(updated))
+                  preferences.equalizerPreset.set("custom")
+                },
+                sliderValue = gain.toFloat(),
+              )
+            }
+          }
           
           PreferenceDivider()
           val audioChannel by preferences.audioChannels.collectAsState()

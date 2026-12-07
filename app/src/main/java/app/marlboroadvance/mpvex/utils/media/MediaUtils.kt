@@ -51,6 +51,9 @@ object MediaUtils {
     source: Any,
     context: Context,
     launchSource: String? = null,
+    audioOnly: Boolean = false,
+    playlistUris: List<android.net.Uri>? = null,
+    playlistIndex: Int = 0,
   ) {
     val uri =
       when (source) {
@@ -59,6 +62,7 @@ object MediaUtils {
           intent.setClass(context, PlayerActivity::class.java)
           intent.putExtra("internal_launch", true) // Enables subtitle autoload
           intent.putExtra("file_path", source.path)
+          intent.putExtra("audio_only", audioOnly)
           launchSource?.let { intent.putExtra("launch_source", it) }
           
           // For playlist items, pass the title so it shows correctly in the player
@@ -86,6 +90,7 @@ object MediaUtils {
             intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             intent.putExtra("file_path", file.absolutePath)
+            intent.putExtra("audio_only", audioOnly)
             launchSource?.let { intent.putExtra("launch_source", it) }
             context.startActivity(intent)
             return
@@ -107,7 +112,14 @@ object MediaUtils {
     intent.setClass(context, PlayerActivity::class.java)
     intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    intent.putExtra("audio_only", audioOnly)
     launchSource?.let { intent.putExtra("launch_source", it) }
+    // Audio tab: pass the whole visible list so Next/Previous in the
+    // player moves through it, instead of playing one file only.
+    if (!playlistUris.isNullOrEmpty()) {
+      intent.putParcelableArrayListExtra("playlist", ArrayList(playlistUris))
+      intent.putExtra("playlist_index", playlistIndex.coerceIn(0, playlistUris.size - 1))
+    }
     context.startActivity(intent)
   }
 

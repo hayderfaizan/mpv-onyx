@@ -239,8 +239,11 @@ class MPVView(
     MPVLib.setOptionString("volume-max", (audioPreferences.volumeBoostCap.get() + 100).toString())
     
     // Volume normalization using dynamic audio normalization filter
-    if (audioPreferences.volumeNormalization.get()) {
-      MPVLib.setOptionString("af", "dynaudnorm")
+    // Audio filter chain: equalizer + volume normalization + reverse stereo,
+    // built in one place so the parts never overwrite each other.
+    val afChain = app.marlboroadvance.mpvex.utils.media.AudioFilters.buildAfChain(audioPreferences)
+    if (afChain.isNotEmpty()) {
+      MPVLib.setOptionString("af", afChain)
     }
   }
 

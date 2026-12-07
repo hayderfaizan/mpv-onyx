@@ -65,6 +65,7 @@ fun MoreSheet(
   onEnterFiltersPanel: () -> Unit,
   onAnime4KChanged: () -> Unit = {},
   modifier: Modifier = Modifier,
+  isAudioOnly: Boolean = false,
 ) {
   val advancedPreferences = koinInject<AdvancedPreferences>()
   val decoderPreferences = koinInject<DecoderPreferences>()
@@ -131,19 +132,24 @@ val scope = rememberCoroutineScope()
               }
             }
           }
-          TextButton(onClick = onEnterFiltersPanel) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-            ) {
-              Icon(imageVector = Icons.Default.Tune, contentDescription = null)
-              Text(text = stringResource(id = R.string.player_sheets_filters_title))
+          // Audio-only: no picture filters — More is just the sleep timer.
+          if (!isAudioOnly) {
+            TextButton(onClick = onEnterFiltersPanel) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+              ) {
+                Icon(imageVector = Icons.Default.Tune, contentDescription = null)
+                Text(text = stringResource(id = R.string.player_sheets_filters_title))
+              }
             }
           }
         }
       }
 
 
+      // Audio-only: no stats page or Anime4K shaders — video-only.
+      if (!isAudioOnly) {
       Text(
         text = stringResource(R.string.player_sheets_stats_page_title),
         style = MaterialTheme.typography.titleMedium,
@@ -284,6 +290,7 @@ val scope = rememberCoroutineScope()
             )
           }
         }
+      }
       }
     }
   }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.marlboroadvance.mpvex.presentation.Screen
+import app.marlboroadvance.mpvex.ui.browser.audio.AudioLibraryScreen
 import app.marlboroadvance.mpvex.ui.browser.folderlist.FolderListScreen
 import app.marlboroadvance.mpvex.ui.browser.playlist.PlaylistScreen
 import app.marlboroadvance.mpvex.ui.browser.recentlyplayed.RecentlyPlayedScreen
@@ -102,7 +104,7 @@ object MainScreen : Screen {
   @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
   override fun Content() {
     var selectedTab by remember {
-      mutableIntStateOf(persistentSelectedTab.coerceIn(0, 2))
+      mutableIntStateOf(persistentSelectedTab.coerceIn(0, 3))
     }
 
     val context = LocalContext.current
@@ -159,6 +161,12 @@ object MainScreen : Screen {
               label = { Text("Playlists") },
               selected = selectedTab == 2,
               onClick = { selectedTab = 2 }
+            )
+            NavigationBarItem(
+              icon = { Icon(Icons.Filled.MusicNote, contentDescription = "Audio") },
+              label = { Text("Audio") },
+              selected = selectedTab == 3,
+              onClick = { selectedTab = 3 }
             )
           }
         }
@@ -236,6 +244,7 @@ object MainScreen : Screen {
               0 -> FolderListScreen.Content()
               1 -> RecentlyPlayedScreen.Content()
               2 -> PlaylistScreen.Content()
+              3 -> AudioLibraryScreen.Content()
             }
           }
         }

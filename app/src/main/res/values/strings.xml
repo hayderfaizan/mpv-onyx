@@ -181,6 +181,8 @@
   <string name="pref_decoder_thermal_title">Thermal guard</string>
   <string name="pref_decoder_thermal_summary">Reduce picture processing when the device gets hot</string>
   <string name="toast_thermal_guard">Thermal guard: reducing picture processing</string>
+  <string name="toast_background_playback_on">Background playback on — lock the phone or press Home and the audio keeps playing</string>
+  <string name="toast_background_playback_off">Background playback off</string>
   <string name="pref_decoder_vulkan_title">Use Vulkan</string>
   <string name="pref_decoder_vulkan_summary">Enable Vulkan rendering on supported devices (may improve performance)</string>
   <string name="pref_decoder_vulkan_not_supported">Not supported (requires Android 13+ with Vulkan 1.3)</string>
@@ -200,6 +202,13 @@
   <string name="pref_audio_pitch_correction_summary">Prevents the audio from becoming high-pitched at faster speeds and low-pitched at slower speeds</string>
   <string name="pref_audio_volume_normalization_title">Volume normalization</string>
   <string name="pref_audio_volume_normalization_summary">Automatically adjust audio volume to maintain consistent loudness levels</string>
+  <string name="pref_audio_only_title">Audio only</string>
+  <string name="pref_audio_only_summary">Play audio without video. Pressing Home turns the player into a music player and keeps playing.</string>
+  <string name="pref_audio_equalizer_title">Equalizer</string>
+  <string name="pref_audio_equalizer_summary">10-band equalizer for music and video sound</string>
+  <string name="pref_audio_equalizer_preset_title">Equalizer preset</string>
+  <string name="pref_decoder_dynamic_refresh_title">Dynamic refresh rate</string>
+  <string name="pref_decoder_dynamic_refresh_summary">Match the screen refresh rate to the video frame rate (for example 24 fps video on a 24 Hz screen). Falls back to the normal rate when unsupported.</string>
   <string name="pref_audio_channels">Audio channels</string>
   <string name="pref_audio_channels_auto">Auto</string>
   <string name="pref_audio_channels_auto_safe">Auto Safe</string>

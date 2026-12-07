@@ -50,6 +50,7 @@ import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerControls
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
+import app.marlboroadvance.mpvex.utils.media.AudioFilters
 import app.marlboroadvance.mpvex.utils.history.RecentlyPlayedOps
 import app.marlboroadvance.mpvex.utils.media.HttpUtils
 import app.marlboroadvance.mpvex.utils.media.SubtitleOps
@@ -230,7 +231,8 @@ class PlayerActivity :
 
   private var isReady = false // Single flag: true when video loaded and ready
   private var isUserFinishing = false
-  private var isManualBackgroundPlayback = false // Track manual background playback trigger
+  private var isManualBackgroundPlayback = false // Armed by the headset button: video keeps playing on screen; locking or pressing Home afterwards keeps the audio playing
+  private var launchAudioOnly = false // Set by the Audio tab: this launch plays audio-only, without changing the saved preference
   private var noisyReceiverRegistered = false
   private var mpvInitialized = false // Track MPV initialization state
   private var savePlaybackStateJob: kotlinx.coroutines.Job? = null // Track ongoing save job
@@ -407,6 +409,9 @@ class PlayerActivity :
       fileName = intent.data?.lastPathSegment ?: "Unknown Video"
     }
     mediaIdentifier = getMediaIdentifier(intent, fileName)
+    // Audio tab launches: play this file audio-only, without touching the
+    // saved audio-only preference (video files stay video by default).
+    launchAudioOnly = intent.getBooleanExtra("audio_only", false)
 
     // Set HTTP headers (including referer) BEFORE playing the file
     setHttpHeadersFromExtras(intent.extras)
@@ -523,11 +528,15 @@ class PlayerActivity :
   }
 
   private fun setupAudio() {
-    audioPreferences.audioChannels.get().let {
+    // Reverse stereo is already part of the combined `af` chain built in
+    // MPVView (equalizer + normalization + pan), so only the plain
+    // audio-channels property is set here.
+    val channels = audioPreferences.audioChannels.get()
+    if (channels.property != "af") {
       runCatching {
-        MPVLib.setPropertyString(it.property, it.value)
+        MPVLib.setPropertyString(channels.property, channels.value)
       }.onFailure { e ->
-        Log.e(TAG, "Error setting audio channels: ${it.property}=${it.value}", e)
+        Log.e(TAG, "Error setting audio channels: ${channels.property}=${channels.value}", e)
       }
     }
 
@@ -634,6 +643,7 @@ class PlayerActivity :
     }
     thermalStatusListener = null
     Log.d(TAG, "PlayerActivity onDestroy")
+    clearDynamicRefreshRate()
 
     runCatching {
       // OPTIMIZATION: Prevent any further UI updates or callbacks
@@ -736,8 +746,13 @@ class PlayerActivity :
   override fun onPause() {
     runCatching {
       val isInPip = isInPictureInPictureMode
-      val shouldPause = (!audioPreferences.automaticBackgroundPlayback.get() && !isManualBackgroundPlayback) || 
-                        (isUserFinishing && !isManualBackgroundPlayback)
+      // Audio-only counts as background playback: pressing Home turns the
+      // player into a music player instead of pausing.
+      val audioOnly = viewModel.audioOnly.value
+      val backgroundAllowed =
+        audioPreferences.automaticBackgroundPlayback.get() || isManualBackgroundPlayback || audioOnly
+      val shouldPause = !backgroundAllowed ||
+        (isUserFinishing && !isManualBackgroundPlayback && !audioOnly)
 
       // Save playback state before stopping MPV or finishing
       // When finishing, do it synchronously so database is updated before MainActivity resumes
@@ -857,6 +872,7 @@ class PlayerActivity :
       
       // Reset manual background playback flag when returning to foreground
       isManualBackgroundPlayback = false
+      viewModel.setBackgroundArmed(false)
     }.onFailure { e ->
       Log.e(TAG, "Error during onStart", e)
     }
@@ -1124,6 +1140,12 @@ class PlayerActivity :
   override fun onResume() {
     super.onResume()
     updateVolume()
+    // Settings may have changed while the player was in the background
+    if (isReady) {
+      applyEqualizer()
+      applyAudioOnly()
+      applyDynamicRefreshRate()
+    }
   }
 
   /**
@@ -1712,8 +1734,10 @@ class PlayerActivity :
   internal fun event(eventId: Int) {
     when (eventId) {
       MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
-        handleFileLoaded()
+        // Set ready FIRST: handleFileLoaded starts the background service,
+        // and its guard needs isReady already true on the first file load.
         isReady = true
+        handleFileLoaded()
       }
 
       MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
@@ -1748,6 +1772,10 @@ class PlayerActivity :
 
     // Start media notification service (like YouTube - always show notification)
     startBackgroundPlayback()
+
+    applyEqualizer()
+    applyAudioOnly()
+    applyDynamicRefreshRate()
 
     // Reset AB loop values when video changes
     viewModel.clearABLoop()
@@ -2883,7 +2911,10 @@ class PlayerActivity :
   }
 
   /**
-   * Manually triggers background playback when the user clicks the background playback button.
+   * Background playback button (headset icon): arms background mode and stays
+   * in the player — the video keeps playing on screen. Only when the user
+   * locks the phone or presses Home afterwards does the audio keep playing
+   * in the background (like MX Player). Tapping again disarms it.
    * This works independently of the automaticBackgroundPlayback preference.
    */
   @RequiresApi(Build.VERSION_CODES.P)
@@ -2893,20 +2924,89 @@ class PlayerActivity :
       return
     }
 
-    Log.d(TAG, "User triggered background playback")
-    
-    // Set flag to enable background playback (same logic as automatic)
-    isManualBackgroundPlayback = true
-    
-    // Restore system UI before going to background
-    restoreSystemUI()
-    
-    // Move to background by going to home screen (same behavior as automatic)
-    val intent = Intent(Intent.ACTION_MAIN).apply {
-      addCategory(Intent.CATEGORY_HOME)
-      flags = Intent.FLAG_ACTIVITY_NEW_TASK
+    isManualBackgroundPlayback = !isManualBackgroundPlayback
+    viewModel.setBackgroundArmed(isManualBackgroundPlayback)
+
+    if (isManualBackgroundPlayback) {
+      Log.d(TAG, "User armed background playback")
+      // Start the service now, so locking or pressing Home later keeps the
+      // audio alive. The player itself stays on screen.
+      startBackgroundPlayback()
+      viewModel.showToast(getString(app.marlboroadvance.mpvex.R.string.toast_background_playback_on))
+    } else {
+      Log.d(TAG, "User disarmed background playback")
+      viewModel.showToast(getString(app.marlboroadvance.mpvex.R.string.toast_background_playback_off))
     }
-    startActivity(intent)
+  }
+
+  /** Applies audio-only mode to the running mpv instance. */
+  private fun applyAudioOnly() {
+    if (!mpvInitialized || !isReady) return
+    // The saved switch (Settings → Audio) or a launch from the Audio tab.
+    val enabled = audioPreferences.audioOnlyMode.get() || launchAudioOnly
+    viewModel.setAudioOnly(enabled)
+    runCatching {
+      MPVLib.setPropertyString("video", if (enabled) "no" else "auto")
+    }.onFailure { e ->
+      Log.e(TAG, "Error applying audio-only mode", e)
+    }
+  }
+
+  /** Applies the equalizer (and the rest of the `af` chain) to the running mpv instance. */
+  private fun applyEqualizer() {
+    if (!mpvInitialized || !isReady) return
+    val afChain = AudioFilters.buildAfChain(audioPreferences)
+    runCatching {
+      MPVLib.setPropertyString("af", afChain)
+    }.onFailure { e ->
+      Log.e(TAG, "Error applying equalizer", e)
+    }
+  }
+
+  /**
+   * Dynamic refresh rate: picks the display mode whose refresh rate best
+   * matches the video frame rate (exact rate, or an integer multiple such as
+   * 24 fps on a 120 Hz screen). Off by default; falls back to the normal
+   * rate when nothing fits.
+   */
+  private fun applyDynamicRefreshRate() {
+    if (!decoderPreferences.dynamicRefreshRate.get()) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+    lifecycleScope.launch {
+      kotlinx.coroutines.delay(400)
+      if (!mpvInitialized || isFinishing || !decoderPreferences.dynamicRefreshRate.get()) return@launch
+      val fps = runCatching { MPVLib.getPropertyDouble("container-fps") }.getOrNull() ?: return@launch
+      if (fps <= 0) return@launch
+      runCatching {
+        @Suppress("DEPRECATION")
+        val modes = windowManager.defaultDisplay.supportedModes
+        val best = modes.minByOrNull { mode ->
+          val rate = mode.refreshRate.toDouble()
+          val multiple = rate / fps
+          val nearestMultiple = Math.round(multiple).toDouble()
+          val multipleError = if (nearestMultiple > 0) Math.abs(multiple - nearestMultiple) else 1.0
+          multipleError * 1000 + Math.abs(rate - fps)
+        } ?: return@runCatching
+        val attrs = window.attributes
+        attrs.preferredDisplayModeId = best.modeId
+        window.attributes = attrs
+        Log.d(TAG, "Dynamic refresh rate: ${fps}fps -> ${best.refreshRate}Hz (mode ${best.modeId})")
+      }.onFailure { e ->
+        Log.e(TAG, "Error applying dynamic refresh rate", e)
+      }
+    }
+  }
+
+  /** Restores the display's default refresh-rate mode. */
+  private fun clearDynamicRefreshRate() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+    runCatching {
+      val attrs = window.attributes
+      if (attrs.preferredDisplayModeId != 0) {
+        attrs.preferredDisplayModeId = 0
+        window.attributes = attrs
+      }
+    }
   }
 
   // ==================== PlayerHost ====================

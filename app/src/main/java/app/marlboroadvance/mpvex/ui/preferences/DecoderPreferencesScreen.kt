@@ -281,6 +281,21 @@ object DecoderPreferencesScreen : Screen {
 
               PreferenceDivider()
 
+              val dynamicRefreshRate by preferences.dynamicRefreshRate.collectAsState()
+              SwitchPreference(
+                value = dynamicRefreshRate,
+                onValueChange = { preferences.dynamicRefreshRate.set(it) },
+                title = { Text(stringResource(R.string.pref_decoder_dynamic_refresh_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_decoder_dynamic_refresh_summary),
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
+              )
+
+              PreferenceDivider()
+
               val useYUV420p by preferences.useYUV420P.collectAsState()
               SwitchPreference(
                 value = useYUV420p,

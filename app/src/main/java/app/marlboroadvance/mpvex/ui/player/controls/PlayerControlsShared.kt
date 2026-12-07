@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.Flip
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Headset
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.BlurOn
 import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.Autorenew
@@ -835,13 +836,21 @@ fun RenderPlayerButton(
     }
 
     PlayerButton.BACKGROUND_PLAYBACK -> {
+      // Mint when background playback is armed (video keeps playing on
+      // screen; locking or Home afterwards keeps the audio playing).
+      val armed by viewModel.backgroundArmed.collectAsState()
       ControlsButton(
         icon = Icons.Default.Headset,
         onClick = { activity.triggerBackgroundPlayback() },
-        color = if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface,
+        color = if (armed) MaterialTheme.colorScheme.primary else if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.size(buttonSize),
       )
     }
+
+    // Removed from the player: audio lives on the main screen's Audio tab.
+    // Kept so the 'when' stays exhaustive and old saved layouts naming it
+    // still parse.
+    PlayerButton.AUDIO_ONLY -> { /* Do nothing */ }
 
     PlayerButton.NONE -> { /* Do nothing */
     }

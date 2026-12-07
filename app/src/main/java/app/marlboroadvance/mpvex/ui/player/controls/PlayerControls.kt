@@ -31,6 +31,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,6 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -84,6 +86,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -187,6 +190,8 @@ fun PlayerControls(
   }
   val playerTimeToDisappear by playerPreferences.playerTimeToDisappear.collectAsState()
   val chapters by viewModel.chapters.collectAsState(persistentListOf())
+  val audioOnly by viewModel.audioOnly.collectAsState()
+  val audioOnlyTitle by MPVLib.propString["media-title"].collectAsState()
   val playlistMode by playerPreferences.playlistMode.collectAsState()
     val haptic = LocalHapticFeedback.current
     
@@ -234,6 +239,33 @@ fun PlayerControls(
   val portraitBottomButtons = remember(portraitBottomControlsPref) {
     appearancePreferences.parseButtons(portraitBottomControlsPref, mutableSetOf())
   }
+
+  // Audio-only player: strip the video controls. Only audio-relevant
+  // buttons stay — speed, repeat, shuffle, lock, background, and More
+  // (which in audio mode is just the sleep timer). Everything video-only
+  // (decoder, subtitles, zoom, frame navigation, aspect ratio, PiP,
+  // rotation, A-B loop, chapters, audio track) is hidden. Video playback
+  // is unchanged.
+  val audioAllowedButtons =
+    setOf(
+      app.marlboroadvance.mpvex.preferences.PlayerButton.PLAYBACK_SPEED,
+      app.marlboroadvance.mpvex.preferences.PlayerButton.REPEAT_MODE,
+      app.marlboroadvance.mpvex.preferences.PlayerButton.SHUFFLE,
+      app.marlboroadvance.mpvex.preferences.PlayerButton.LOCK_CONTROLS,
+      app.marlboroadvance.mpvex.preferences.PlayerButton.BACKGROUND_PLAYBACK,
+      app.marlboroadvance.mpvex.preferences.PlayerButton.MORE_OPTIONS,
+    )
+  val effectiveTopRightButtons =
+    if (audioOnly) {
+      topRightButtons.filter { it == app.marlboroadvance.mpvex.preferences.PlayerButton.MORE_OPTIONS }
+    } else {
+      topRightButtons
+    }
+  val effectiveBottomRightButtons = if (audioOnly) emptyList() else bottomRightButtons
+  val effectiveBottomLeftButtons =
+    if (audioOnly) bottomLeftButtons.filter { it in audioAllowedButtons } else bottomLeftButtons
+  val effectivePortraitBottomButtons =
+    if (audioOnly) portraitBottomButtons.filter { it in audioAllowedButtons } else portraitBottomButtons
 
   var isUnlockSliderDragging by remember { mutableStateOf(false) }
 
@@ -300,6 +332,64 @@ fun PlayerControls(
         val playerPauseButton = createRef()
         val seekbar = createRef()
         val (playerUpdates) = createRefs()
+        val audioOnlyScreen = createRef()
+
+        // Audio-only screen: replaces the video area with a simple music
+        // player view (disc, title, hint). Declared first so it sits behind
+        // the controls; it has no click handling, so gestures still reach
+        // the player.
+        if (audioOnly) {
+          Box(
+            modifier =
+              Modifier
+                .constrainAs(audioOnlyScreen) {
+                  top.linkTo(parent.top)
+                  bottom.linkTo(parent.bottom)
+                  start.linkTo(parent.start)
+                  end.linkTo(parent.end)
+                  width = Dimension.fillToConstraints
+                  height = Dimension.fillToConstraints
+                }
+                .background(Color.Black),
+            contentAlignment = Alignment.Center,
+          ) {
+            Column(
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(16.dp),
+              modifier = Modifier.padding(horizontal = 32.dp),
+            ) {
+              Surface(
+                shape = CircleShape,
+                color = Color.Transparent,
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                modifier = Modifier.size(120.dp),
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(
+                    imageVector = Icons.Filled.MusicNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(56.dp),
+                  )
+                }
+              }
+              Text(
+                text = audioOnlyTitle?.takeIf { it.isNotBlank() } ?: "",
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+              )
+              Text(
+                text = "Audio only — press Home to keep playing",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+              )
+            }
+          }
+        }
 
         val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
@@ -979,22 +1069,24 @@ fun PlayerControls(
                 }
               },
         ) {
-          if (isPortrait) {
-            TopPlayerControlsPortrait(
-              mediaTitle = mediaTitle,
-              hideBackground = hideBackground,
-              onBackPress = onBackPress,
-              onOpenSheet = onOpenSheet,
-              viewModel = viewModel,
-            )
-          } else {
-            TopLeftPlayerControlsLandscape(
-              mediaTitle = mediaTitle,
-              hideBackground = hideBackground,
-              onBackPress = onBackPress,
-              onOpenSheet = onOpenSheet,
-              viewModel = viewModel,
-            )
+          Column {
+            if (isPortrait) {
+              TopPlayerControlsPortrait(
+                mediaTitle = mediaTitle,
+                hideBackground = hideBackground,
+                onBackPress = onBackPress,
+                onOpenSheet = onOpenSheet,
+                viewModel = viewModel,
+              )
+            } else {
+              TopLeftPlayerControlsLandscape(
+                mediaTitle = mediaTitle,
+                hideBackground = hideBackground,
+                onBackPress = onBackPress,
+                onOpenSheet = onOpenSheet,
+                viewModel = viewModel,
+              )
+            }
           }
         }
 
@@ -1040,7 +1132,7 @@ fun PlayerControls(
               },
         ) {
           TopRightPlayerControlsLandscape(
-            buttons = topRightButtons,
+            buttons = effectiveTopRightButtons,
             chapters = chapters,
             currentChapter = currentChapter,
             isSpeedNonOne = isSpeedNonOne,
@@ -1101,7 +1193,7 @@ fun PlayerControls(
         ) {
           if (isPortrait) {
             BottomPlayerControlsPortrait(
-              buttons = portraitBottomButtons,
+              buttons = effectivePortraitBottomButtons,
               chapters = chapters,
               currentChapter = currentChapter,
               isSpeedNonOne = isSpeedNonOne,
@@ -1119,7 +1211,7 @@ fun PlayerControls(
             )
           } else {
             BottomRightPlayerControlsLandscape(
-              buttons = bottomRightButtons,
+              buttons = effectiveBottomRightButtons,
               chapters = chapters,
               currentChapter = currentChapter,
               isSpeedNonOne = isSpeedNonOne,
@@ -1175,7 +1267,7 @@ fun PlayerControls(
               },
         ) {
           BottomLeftPlayerControlsLandscape(
-            buttons = bottomLeftButtons,
+            buttons = effectiveBottomLeftButtons,
             chapters = chapters,
             currentChapter = currentChapter,
             isSpeedNonOne = isSpeedNonOne,

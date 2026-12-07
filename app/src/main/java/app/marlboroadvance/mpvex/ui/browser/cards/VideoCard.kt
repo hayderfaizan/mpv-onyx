@@ -47,6 +47,7 @@ import app.marlboroadvance.mpvex.domain.thumbnail.ThumbnailRepository
 import app.marlboroadvance.mpvex.preferences.AppearancePreferences
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
 import app.marlboroadvance.mpvex.preferences.preference.collectAsState
+import app.marlboroadvance.mpvex.ui.utils.FormatBadges
 import androidx.compose.foundation.combinedClickable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -81,6 +82,10 @@ fun VideoCard(
   val showThumbnails by browserPreferences.showVideoThumbnails.collectAsState()
   val showSizeChipPref by browserPreferences.showSizeChip.collectAsState()
   val showResolutionChipPref by browserPreferences.showResolutionChip.collectAsState()
+  val showFormatBadges by browserPreferences.showFormatBadges.collectAsState()
+  val libraryBadges = remember(video.path, video.height, video.fps) {
+    FormatBadges.forLibraryFile(video.path, video.height, video.fps)
+  }
   val showFramerateInResolution by browserPreferences.showFramerateInResolution.collectAsState()
   val showProgressBar by browserPreferences.showProgressBar.collectAsState()
   val showDateChip by browserPreferences.showDateChip.collectAsState()
@@ -320,6 +325,21 @@ fun VideoCard(
             val fpsOnly = video.resolution.substringAfter("@", "")
             val hasFps = fpsOnly.isNotEmpty()
             
+            if (showFormatBadges) {
+              libraryBadges.forEach { badge ->
+                Text(
+                  badge,
+                  style = MaterialTheme.typography.labelSmall,
+                  modifier = Modifier
+                    .background(
+                      MaterialTheme.colorScheme.surfaceContainerHigh,
+                      RoundedCornerShape(8.dp),
+                    )
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                  color = MaterialTheme.colorScheme.onSurface,
+                )
+              }
+            }
             if (showResolutionChip) {
               if (video.resolution != "--") {
                  val displayResolution = if (showFramerateInResolution) {
@@ -597,6 +617,21 @@ fun VideoCard(
             val fpsOnly = video.resolution.substringAfter("@", "")
             val hasFps = fpsOnly.isNotEmpty()
 
+            if (showFormatBadges) {
+              libraryBadges.forEach { badge ->
+                Text(
+                  badge,
+                  style = MaterialTheme.typography.labelSmall,
+                  modifier = Modifier
+                    .background(
+                      MaterialTheme.colorScheme.surfaceContainerHigh,
+                      RoundedCornerShape(8.dp),
+                    )
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                  color = MaterialTheme.colorScheme.onSurface,
+                )
+              }
+            }
             if (showResolutionChip) {
               if (video.resolution != "--") {
                 val displayResolution = if (showFramerateInResolution) {

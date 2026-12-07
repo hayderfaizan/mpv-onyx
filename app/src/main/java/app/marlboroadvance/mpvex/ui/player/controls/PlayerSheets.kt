@@ -176,6 +176,7 @@ fun PlayerSheets(
         onDismissRequest = onDismissRequest,
         onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
         onAnime4KChanged = { },
+        isAudioOnly = viewModel.audioOnly.value,
       )
     }
 

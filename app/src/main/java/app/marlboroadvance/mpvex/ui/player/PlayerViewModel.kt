@@ -220,6 +220,24 @@ class PlayerViewModel(
   private val _videoAspect = MutableStateFlow(playerPreferences.defaultVideoAspect.get())
   val videoAspect: StateFlow<VideoAspect> = _videoAspect.asStateFlow()
 
+  // Audio-only state, from the Audio tab or the Settings switch
+  private val _audioOnly = MutableStateFlow(false)
+  val audioOnly: StateFlow<Boolean> = _audioOnly.asStateFlow()
+
+  fun setAudioOnly(enabled: Boolean) {
+    _audioOnly.value = enabled
+  }
+
+  // Background playback armed by the headset button: video keeps playing on
+  // screen, and locking the phone or pressing Home afterwards keeps the
+  // audio playing.
+  private val _backgroundArmed = MutableStateFlow(false)
+  val backgroundArmed: StateFlow<Boolean> = _backgroundArmed.asStateFlow()
+
+  fun setBackgroundArmed(armed: Boolean) {
+    _backgroundArmed.value = armed
+  }
+
   // Current aspect ratio value (for custom ratios and tracking)
   private val _currentAspectRatio = MutableStateFlow(playerPreferences.defaultCustomAspectRatio.get())
   val currentAspectRatio: StateFlow<Double> = _currentAspectRatio.asStateFlow()

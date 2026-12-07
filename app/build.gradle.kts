@@ -18,8 +18,8 @@ android {
     applicationId = "app.mpvonyx"
     minSdk = 26
     targetSdk = 36
-    versionCode = 600
-    versionName = "0.6.0"
+    versionCode = 700
+    versionName = "0.7.0"
 
     vectorDrawables {
       useSupportLibrary = true

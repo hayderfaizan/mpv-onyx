@@ -19,10 +19,13 @@ A local-first Android media player built on mpv/libmpv. MPV Onyx focuses on fast
 - Picture filters: brightness, saturation, gamma, contrast, hue, sharpness
 - Optional Anime4K upscaling shaders
 - Thermal guard: reduces picture processing when the device gets hot
+- Dynamic refresh rate: matches the screen refresh rate to the video frame rate (off by default)
 - Precise seeking and a playback statistics page
 
 ### Library and browsing
 - Folder and file browser with video list, search, and sorting
+- Format badges on file rows in the library, next to the file name and file size (container, resolution, frame rate)
+- Audio tab on the main screen: a full music library with Songs, Albums, Artists, Playlists, and Folders tabs, search, and a Sort & View Options dialog just like the main window, with audio options: sort by Title, Date, Size, or Count, order, List/Grid layout with grid columns, and row fields (full name, path, total songs, total duration, folder size, date). Playlists include Favorites and your own created playlists — long-press a song to add it. Tapping a song plays it audio-only, with Next/Previous through the list, on a stripped audio-only player screen with just repeat, shuffle, speed, sleep timer, and lock — no video controls
 - Playlists, recently played, and resume playback
 - Media Info page with format badges, quick info tiles (resolution, file size, duration, bitrate), track summary, and Video/Audio/Subtitles tabs
 - Optional folder-path display in the browser
@@ -31,13 +34,15 @@ A local-first Android media player built on mpv/libmpv. MPV Onyx focuses on fast
 - Gestures: seek, volume, brightness, pinch zoom, pan-and-zoom, long-press speed
 - A-B loop, chapters and bookmarks, frame-by-frame navigation
 - Playback speed control, sleep timer, screenshots
-- Picture-in-picture and background playback
+- Picture-in-picture and background playback: tap the headset button to arm background mode — the video keeps playing on screen, and locking the phone or pressing Home afterwards keeps the audio playing
 - Volume boost
 
 ### Subtitles and audio
 - Subtitles: ASS/SSA via libass, SRT, WebVTT, PGS, DVB, external subtitles, dual subtitles
 - Subtitle styling, position, and delay controls
 - Audio track selection, audio delay, pitch correction, and channel options
+- 10-band equalizer with presets (Flat, Rock, Pop, Jazz, Classical, Bass, Treble, Vocal)
+- Audio-only mode: the Audio tab plays audio files with the video off; a switch in Settings → Audio does the same for video files
 
 ### Customization
 - Material 3 interface with dark/AMOLED defaults and mint accent, compact layout

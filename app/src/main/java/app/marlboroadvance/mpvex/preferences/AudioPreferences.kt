@@ -15,6 +15,10 @@ class AudioPreferences(
   val volumeBoostCap = preferenceStore.getInt("audio_volume_boost_cap", 30)
   val automaticBackgroundPlayback = preferenceStore.getBoolean("automatic_background_playback", false)
   val volumeNormalization = preferenceStore.getBoolean("audio_volume_normalization", false)
+  val audioOnlyMode = preferenceStore.getBoolean("audio_only_mode", false)
+  val equalizerEnabled = preferenceStore.getBoolean("equalizer_enabled", false)
+  val equalizerPreset = preferenceStore.getString("equalizer_preset", "flat")
+  val equalizerGains = preferenceStore.getString("equalizer_gains", "0,0,0,0,0,0,0,0,0,0")
 }
 
 enum class AudioChannels(
