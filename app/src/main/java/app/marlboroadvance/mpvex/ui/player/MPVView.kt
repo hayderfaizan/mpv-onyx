@@ -1,6 +1,9 @@
 package app.marlboroadvance.mpvex.ui.player
 
 import android.content.Context
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
+import android.os.Build
 import android.os.Environment
 import android.util.AttributeSet
 
@@ -94,6 +97,46 @@ class MPVView(
   var secondarySid: Int by TrackDelegate("secondary-sid")
   var aid: Int by TrackDelegate("aid")
 
+  /**
+   * Codecs allowed to use hardware decoding: only those with a real
+   * hardware decoder on this phone. Android also ships slow software
+   * decoders (for example its AV1 decoder) that pretend to be hardware;
+   * offering those to mpv makes Auto mode pick them and stutter, when
+   * mpv's own software decode is much faster. Codecs without real
+   * hardware fall through to mpv software decode, same picture quality.
+   */
+  private fun hwdecCodecs(): String {
+    val candidates = listOf(
+      "h264" to "video/avc",
+      "hevc" to "video/hevc",
+      "vp8" to "video/x-vnd.on2.vp8",
+      "vp9" to "video/x-vnd.on2.vp9",
+      "av1" to "video/av01",
+      "mpeg2video" to "video/mpeg2",
+      "mpeg4" to "video/mp4v-es",
+      "vc1" to "video/x-ms-wmv",
+      "mjpeg" to "video/mjpeg",
+    )
+    val codecList = runCatching { MediaCodecList(MediaCodecList.REGULAR_CODECS) }.getOrNull()
+      ?: return "all"
+    val hardware = candidates.filter { (_, mime) ->
+      codecList.codecInfos.any { info ->
+        !info.isEncoder &&
+          info.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
+          isRealHardwareDecoder(info)
+      }
+    }.map { it.first }
+    // Detection failure fallback keeps the old behavior.
+    return hardware.joinToString(",").ifEmpty { "all" }
+  }
+
+  private fun isRealHardwareDecoder(info: MediaCodecInfo): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      info.isHardwareAccelerated
+    } else {
+      !info.name.startsWith("c2.android") && !info.name.startsWith("OMX.google")
+    }
+
   override fun initOptions() {
     val profile = decoderPreferences.profile.get()
     MPVLib.setOptionString("profile", profile)
@@ -110,7 +153,7 @@ class MPVView(
       "hwdec",
       if (decoderPreferences.tryHWDecoding.get()) decoderMode.hwdec else "no",
     )
-    MPVLib.setOptionString("hwdec-codecs", "all")
+    MPVLib.setOptionString("hwdec-codecs", hwdecCodecs())
     MPVLib.setOptionString("target-colorspace-hint", if (decoderPreferences.hdrEnabled.get()) "yes" else "no")
 
     if (decoderPreferences.useYUV420P.get()) {

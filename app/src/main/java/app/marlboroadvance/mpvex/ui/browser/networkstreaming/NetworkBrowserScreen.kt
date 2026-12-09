@@ -83,7 +83,7 @@ data class NetworkBrowserScreen(
     }
 
     BackHandler {
-      backstack.removeLastOrNull()
+      if (backstack.size > 1) backstack.removeLastOrNull()
     }
 
     Scaffold(
@@ -93,7 +93,7 @@ data class NetworkBrowserScreen(
           isInSelectionMode = false,
           selectedCount = 0,
           totalCount = 0,
-          onBackClick = { backstack.removeLastOrNull() },
+          onBackClick = { if (backstack.size > 1) backstack.removeLastOrNull() },
           onCancelSelection = {},
           onSortClick = null,
           onSearchClick = null,

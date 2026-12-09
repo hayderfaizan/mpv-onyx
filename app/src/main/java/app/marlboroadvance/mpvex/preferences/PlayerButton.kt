@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Headset
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -58,7 +57,6 @@ enum class PlayerButton(
   AB_LOOP(Icons.Outlined.Autorenew),
   CUSTOM_SKIP(Icons.Outlined.FastForward),
   BACKGROUND_PLAYBACK(Icons.Outlined.Headset),
-  AUDIO_ONLY(Icons.Outlined.MusicNote),
   NONE(Icons.Outlined.Bookmarks),
 }
 
@@ -70,10 +68,7 @@ val allPlayerButtons =
   PlayerButton.values().filter {
     it != PlayerButton.NONE &&
       it != PlayerButton.BACK_ARROW &&
-      it != PlayerButton.VIDEO_TITLE &&
-      // No Audio Only button in the player: audio lives on the main
-      // screen's Audio tab instead.
-      it != PlayerButton.AUDIO_ONLY
+      it != PlayerButton.VIDEO_TITLE
   }
 
 /**
@@ -105,6 +100,5 @@ fun getPlayerButtonLabel(button: PlayerButton): String =
     PlayerButton.AB_LOOP -> "A-B Loop"
     PlayerButton.CUSTOM_SKIP -> "Custom Skip"
     PlayerButton.BACKGROUND_PLAYBACK -> "Background Playback"
-    PlayerButton.AUDIO_ONLY -> "Audio Only"
     PlayerButton.NONE -> "None"
   }

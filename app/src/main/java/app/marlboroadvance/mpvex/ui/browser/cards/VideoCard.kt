@@ -84,7 +84,7 @@ fun VideoCard(
   val showResolutionChipPref by browserPreferences.showResolutionChip.collectAsState()
   val showFormatBadges by browserPreferences.showFormatBadges.collectAsState()
   val libraryBadges = remember(video.path, video.height, video.fps) {
-    FormatBadges.forLibraryFile(video.path, video.height, video.fps)
+    FormatBadges.forLibraryFile(video.path, video.height, video.fps, video.videoCodec, video.hdrType)
   }
   val showFramerateInResolution by browserPreferences.showFramerateInResolution.collectAsState()
   val showProgressBar by browserPreferences.showProgressBar.collectAsState()

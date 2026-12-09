@@ -533,11 +533,14 @@ object AudioLibraryScreen : Screen {
       isOpen = showSortDialog,
       onDismiss = { showSortDialog = false },
       title = "Sort & View Options",
+      // Count only makes sense on the group tabs (Albums/Artists/Folders).
+      // On Songs/Playlists it used to silently behave like Title.
       sortType = when (sortBy) {
         AudioSortBy.TITLE -> "Title"
         AudioSortBy.DATE -> "Date"
         AudioSortBy.SIZE -> "Size"
-        AudioSortBy.COUNT -> "Count"
+        AudioSortBy.COUNT ->
+          if (detail == null && selectedTab in listOf(1, 2, 4)) "Count" else "Title"
       },
       onSortTypeChange = { typeName ->
         viewModel.setSortBy(
@@ -552,13 +555,25 @@ object AudioLibraryScreen : Screen {
       },
       sortOrderAsc = sortAscending,
       onSortOrderChange = { isAsc -> viewModel.setSortAscending(isAsc) },
-      types = listOf("Title", "Date", "Size", "Count"),
-      icons = listOf(
-        Icons.Filled.Title,
-        Icons.Filled.CalendarToday,
-        Icons.Filled.SwapVert,
-        Icons.Filled.FormatListNumbered,
-      ),
+      types = if (detail == null && selectedTab in listOf(1, 2, 4)) {
+        listOf("Title", "Date", "Size", "Count")
+      } else {
+        listOf("Title", "Date", "Size")
+      },
+      icons = if (detail == null && selectedTab in listOf(1, 2, 4)) {
+        listOf(
+          Icons.Filled.Title,
+          Icons.Filled.CalendarToday,
+          Icons.Filled.SwapVert,
+          Icons.Filled.FormatListNumbered,
+        )
+      } else {
+        listOf(
+          Icons.Filled.Title,
+          Icons.Filled.CalendarToday,
+          Icons.Filled.SwapVert,
+        )
+      },
       getLabelForType = { type, _ ->
         when (type) {
           "Title" -> Pair("A-Z", "Z-A")
@@ -584,6 +599,7 @@ object AudioLibraryScreen : Screen {
           onValueChange = { viewModel.setGridColumns(it) },
           valueRange = 2f..4f,
           steps = 1,
+          caption = "Audio Grid",
         )
       } else {
         null

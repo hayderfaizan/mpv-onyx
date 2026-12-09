@@ -14,6 +14,7 @@ A local-first Android media player built on mpv/libmpv. MPV Onyx focuses on fast
 
 ### Decoding and picture
 - Decoder modes: Auto (HW+ -> HW copy -> Software fallback), HW+ direct, HW copy, Software
+- Smart decoder choice: formats without a real hardware decoder on your phone (for example AV1 on phones without an AV1 chip) use mpv's fast software decode instead of Android's slow software decoders that pretend to be hardware
 - gpu-next and Vulkan rendering options
 - Debanding (None / CPU / GPU) with iterations, threshold, range, and grain controls
 - Picture filters: brightness, saturation, gamma, contrast, hue, sharpness
@@ -24,8 +25,8 @@ A local-first Android media player built on mpv/libmpv. MPV Onyx focuses on fast
 
 ### Library and browsing
 - Folder and file browser with video list, search, and sorting
-- Format badges on file rows in the library, next to the file name and file size (container, resolution, frame rate)
-- Audio tab on the main screen: a full music library with Songs, Albums, Artists, Playlists, and Folders tabs, search, and a Sort & View Options dialog just like the main window, with audio options: sort by Title, Date, Size, or Count, order, List/Grid layout with grid columns, and row fields (full name, path, total songs, total duration, folder size, date). Playlists include Favorites and your own created playlists — long-press a song to add it. Tapping a song plays it audio-only, with Next/Previous through the list, on a stripped audio-only player screen with just repeat, shuffle, speed, sleep timer, and lock — no video controls
+- Format badges on file rows in the library, next to the file name and file size (container, resolution, codec, HDR, frame rate)
+- Audio tab on the main screen: a full music library with Songs, Albums, Artists, Playlists, and Folders tabs, search, and a Sort & View Options dialog just like the main window, with audio options: sort by Title, Date, Size, or Count, order, List/Grid layout with grid columns, and row fields (full name, path, total songs, total duration, folder size, date). Playlists include Favorites and your own created playlists — long-press a song to add it. Tapping a song plays it audio-only, with Next/Previous through the list, on a stripped audio-only player screen with just repeat, shuffle, speed, lock, background, and More (sleep timer inside More) — no video controls
 - Playlists, recently played, and resume playback
 - Media Info page with format badges, quick info tiles (resolution, file size, duration, bitrate), track summary, and Video/Audio/Subtitles tabs
 - Optional folder-path display in the browser

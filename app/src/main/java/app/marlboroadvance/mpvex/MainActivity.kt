@@ -132,7 +132,17 @@ class MainActivity : ComponentActivity() {
     ) {
       NavDisplay(
         backStack = typedBackstack,
-        onBack = { typedBackstack.removeLastOrNull() },
+        onBack = {
+          // Never empty the backstack (NavDisplay crashes on empty):
+          // at the root screen, Back leaves the library instead, which
+          // returns to the player when music/background playback is
+          // running underneath, or exits to Home otherwise.
+          if (typedBackstack.size > 1) {
+            typedBackstack.removeLastOrNull()
+          } else {
+            finish()
+          }
+        },
         entryProvider = { route -> NavEntry(route) { route.Content() } },
         popTransitionSpec = {
           (

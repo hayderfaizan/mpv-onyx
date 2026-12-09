@@ -183,6 +183,9 @@ data class GridColumnSelector(
   val onValueChange: (Int) -> Unit,
   val valueRange: ClosedFloatingPointRange<Float> = 1f..4f,
   val steps: Int = 2,
+  // Caption shown above the slider. Null keeps the default folder/video
+  // wording; the Audio window passes "Audio Grid" instead.
+  val caption: String? = null,
 )
 
 // -----------------------------------------------------------------------------
@@ -525,7 +528,7 @@ private fun GridColumnsSection(
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Text(
-            text = "Folder Grid",
+            text = folderGridColumnSelector.caption ?: "Folder Grid",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -551,7 +554,7 @@ private fun GridColumnsSection(
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Text(
-            text = "Video Grid",
+            text = videoGridColumnSelector.caption ?: "Video Grid",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

@@ -280,7 +280,7 @@ data class VideoListScreen(
             if (selectionManager.isInSelectionMode) {
               selectionManager.clear()
             } else {
-              backstack.removeLastOrNull()
+              if (backstack.size > 1) backstack.removeLastOrNull()
             }
           },
           onCancelSelection = { selectionManager.clear() },

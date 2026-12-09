@@ -19,5 +19,7 @@ data class VideoMetadataEntity(
   val fps: Float, // Framerate in frames per second
   val hasEmbeddedSubtitles: Boolean = false,
   val subtitleCodec: String = "",
+  val videoCodec: String = "", // e.g. H.264, H.265, AV1 (for library badges)
+  val hdrType: String = "", // e.g. HDR10, Dolby Vision, HLG (for library badges)
   val lastScanned: Long, // When this metadata was extracted (timestamp)
 )

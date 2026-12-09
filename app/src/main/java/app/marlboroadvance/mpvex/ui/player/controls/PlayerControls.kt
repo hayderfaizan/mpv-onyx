@@ -988,10 +988,11 @@ fun PlayerControls(
             duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
             onValueChange = {
               if (!isSeeking) {
-                // First drag frame - pause playback
+                // First drag frame - pause playback (immediate, so a
+                // quick seek cannot end up paused by a late async pause)
                 wasPlayerAlreadyPaused = paused ?: false
                 if (!wasPlayerAlreadyPaused) {
-                  viewModel.pause()
+                  viewModel.pauseImmediate()
                 }
               }
               isSeeking = true
@@ -1003,7 +1004,7 @@ fun PlayerControls(
               resetControlsTimestamp = System.currentTimeMillis()
               // Unpause if it wasn't paused before seeking
               if (!wasPlayerAlreadyPaused) {
-                viewModel.unpause()
+                viewModel.unpauseImmediate()
               }
               viewModel.showControls()
             },

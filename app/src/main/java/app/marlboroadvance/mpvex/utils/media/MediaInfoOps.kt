@@ -412,6 +412,22 @@ object MediaInfoOps {
           val fpsStr = mi.getInfo(MediaInfo.Stream.Video, 0, "FrameRate")
           val fps = fpsStr.toFloatOrNull() ?: 0f
 
+          // Video codec + HDR type for library badges, read in the same
+          // probe as resolution/fps so it costs no extra file access.
+          val videoCodec = when (mi.getInfo(MediaInfo.Stream.Video, 0, "Format").uppercase()) {
+            "AVC" -> "H.264"
+            "HEVC" -> "H.265"
+            else -> mi.getInfo(MediaInfo.Stream.Video, 0, "Format")
+          }
+          val hdrFormat = mi.getInfo(MediaInfo.Stream.Video, 0, "HDR_Format")
+          val hdrType = when {
+            hdrFormat.contains("Dolby Vision", ignoreCase = true) -> "Dolby Vision"
+            hdrFormat.contains("HDR10+", ignoreCase = true) -> "HDR10+"
+            hdrFormat.contains("HDR10", ignoreCase = true) -> "HDR10"
+            hdrFormat.contains("HLG", ignoreCase = true) -> "HLG"
+            else -> ""
+          }
+
           val textCount = mi.Count_Get(MediaInfo.Stream.Text)
           val hasEmbeddedSubtitles = textCount > 0
 
@@ -445,7 +461,7 @@ object MediaInfoOps {
             codecs.joinToString(" ")
           } else ""
 
-          VideoMetadata(fileSize, duration, width, height, fps, hasEmbeddedSubtitles, subtitleCodec)
+          VideoMetadata(fileSize, duration, width, height, fps, hasEmbeddedSubtitles, subtitleCodec, videoCodec, hdrType)
         }
       }
     }
@@ -461,6 +477,8 @@ object MediaInfoOps {
     val fps: Float,
     val hasEmbeddedSubtitles: Boolean,
     val subtitleCodec: String = "",
+    val videoCodec: String = "",
+    val hdrType: String = "",
   )
 
   /**

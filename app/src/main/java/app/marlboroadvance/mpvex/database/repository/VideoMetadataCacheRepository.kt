@@ -46,7 +46,9 @@ class VideoMetadataCacheRepository(
 
       // Try cache first
       val cached = dao.getMetadata(path, dateModified, size)
-      if (cached != null) {
+      // Rows cached before v0.7.5 have no codec/HDR: re-probe once so
+      // library badges can show them, then the cache is complete again.
+      if (cached != null && cached.videoCodec.isNotEmpty()) {
         Log.d(TAG, "Cache hit for $displayName")
         return@withContext MediaInfoOps.VideoMetadata(
           sizeBytes = cached.size,
@@ -56,6 +58,8 @@ class VideoMetadataCacheRepository(
           fps = cached.fps,
           hasEmbeddedSubtitles = cached.hasEmbeddedSubtitles,
           subtitleCodec = cached.subtitleCodec,
+          videoCodec = cached.videoCodec,
+          hdrType = cached.hdrType,
         )
       }
 
@@ -76,6 +80,8 @@ class VideoMetadataCacheRepository(
             fps = metadata.fps,
             hasEmbeddedSubtitles = metadata.hasEmbeddedSubtitles,
             subtitleCodec = metadata.subtitleCodec,
+            videoCodec = metadata.videoCodec,
+            hdrType = metadata.hdrType,
             lastScanned = System.currentTimeMillis(),
           ),
         )
@@ -114,7 +120,9 @@ class VideoMetadataCacheRepository(
         val dateModified = file.lastModified() / 1000
 
         val cached = cachedMap[path]
-        if (cached != null && cached.dateModified == dateModified && cached.size == size) {
+        if (cached != null && cached.dateModified == dateModified && cached.size == size &&
+          cached.videoCodec.isNotEmpty()
+        ) {
           // Cache hit - valid entry
           cachedFiles.add(Triple(path, file, cached))
         } else {
@@ -135,6 +143,8 @@ class VideoMetadataCacheRepository(
           fps = cached.fps,
           hasEmbeddedSubtitles = cached.hasEmbeddedSubtitles,
           subtitleCodec = cached.subtitleCodec,
+          videoCodec = cached.videoCodec,
+          hdrType = cached.hdrType,
         )
       }
 
@@ -165,6 +175,8 @@ class VideoMetadataCacheRepository(
                           fps = metadata.fps,
                           hasEmbeddedSubtitles = metadata.hasEmbeddedSubtitles,
                           subtitleCodec = metadata.subtitleCodec,
+                          videoCodec = metadata.videoCodec,
+                          hdrType = metadata.hdrType,
                           lastScanned = System.currentTimeMillis(),
                         ),
                       )

@@ -1,14 +1,20 @@
-# MPV Onyx v0.7.0
+# MPV Onyx v0.7.5
 
 A local-first Android media player built on mpv/libmpv — fast playback, broad codec support, original quality. No streaming services.
 
-## What's new
+## What's fixed
 
-- Format badges on file rows in the library: the same small chips from Media Info (container, resolution, frame rate) now appear next to the file name and file size, before playing
-- 10-band equalizer in Settings → Audio, with presets (Flat, Rock, Pop, Jazz, Classical, Bass, Treble, Vocal) and per-band sliders from 31 Hz to 16 kHz
-- Dynamic refresh rate in Settings → Decoder (off by default): matches the screen refresh rate to the video frame rate, for example 24 fps video on a 24 Hz screen, and falls back to the normal rate when unsupported
-- Audio tab on the main screen, now a full music library: Songs, Albums, Artists, Playlists, and Folders tabs, search, and a Sort & View Options dialog just like the main window, with audio options: sort by Title, Date, Size, or Count, order, List/Grid layout with grid columns, and row fields (full name, path, total songs, total duration, folder size, date). Playlists include Favorites and your own created playlists — long-press a song to add it. Tap a song to play it audio-only with a music-player screen, with Next/Previous through the list. The audio player shows only audio controls — repeat, shuffle, speed, sleep timer, and lock — with no video controls, filters, stats, or Anime4K. Pressing Home keeps the audio playing. A switch in Settings → Audio does the same for video files
-- Background playback fixed: tap the headset button to turn background mode on — the video keeps playing on screen. Locking the phone or pressing Home afterwards keeps the audio playing (like MX Player)
+- Library badges now show codec and HDR too (for example MKV, 1080p, H.265, HDR10, 24 fps) next to the file name and file size, from the same cached file check as before — no extra slowdown
+- Background playback service no longer starts for every video: it now runs only when automatic background playback is on, the headset button is armed, or audio-only is on. Less battery use, no notification you did not ask for
+- Dynamic refresh rate now reads the real playback frame rate (correct for variable-frame-rate videos), never trades screen resolution for refresh rate, and restores the normal rate as soon as you turn it off
+- Audio Sort & View dialog: the grid slider now says "Audio Grid" instead of "Folder Grid", and sort by Count is only offered on the Albums, Artists, and Folders tabs where it means something
+- Equalizer no longer runs filters that do nothing: bands at 0 dB are skipped, and the Flat preset runs no filters at all
+- Seeking no longer sometimes leaves the video paused: pause and resume on the seekbar are now immediate and in order
+- Back button with background mode on, and always in music mode, now goes to the library and keeps playing with its notification, like a music player, instead of closing or minimizing the player
+- Smart decoder choice: Auto mode no longer trusts Android's slow software decoders that pretend to be hardware (for example AV1 on phones without an AV1 chip); those formats go straight to mpv's fast software decode, same picture quality, smooth playback. Phones with real hardware decoding keep using it
+- Fixed a crash when pressing Back on the main library screen: Back now leaves the library safely, returning to the player when music or background playback is running
+- New app icon: mint play mark with an orbit ring on onyx black
+- Small cleanups: dead code removed, README wording corrected
 
 ## Highlights
 

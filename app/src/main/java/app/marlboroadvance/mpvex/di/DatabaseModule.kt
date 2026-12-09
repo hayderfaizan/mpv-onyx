@@ -460,6 +460,38 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
 }
 
 
+
+/**
+ * Migration from version 9 to version 10
+ *
+ * Adds videoCodec and hdrType columns to video_metadata_cache so library
+ * rows can show codec/HDR badges from the cached probe. Existing rows get
+ * empty values and are re-probed once on next enrichment.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    try {
+      android.util.Log.d("Migration_9_10", "Starting migration from version 9 to 10")
+      val cursor = db.query("PRAGMA table_info(video_metadata_cache)")
+      val existingColumns = mutableSetOf<String>()
+      while (cursor.moveToNext()) {
+        existingColumns.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
+      }
+      cursor.close()
+      if (!existingColumns.contains("videoCodec")) {
+        db.execSQL("ALTER TABLE `video_metadata_cache` ADD COLUMN `videoCodec` TEXT NOT NULL DEFAULT ''")
+      }
+      if (!existingColumns.contains("hdrType")) {
+        db.execSQL("ALTER TABLE `video_metadata_cache` ADD COLUMN `hdrType` TEXT NOT NULL DEFAULT ''")
+      }
+      android.util.Log.d("Migration_9_10", "Migration completed successfully")
+    } catch (e: Exception) {
+      android.util.Log.e("Migration_9_10", "Migration failed", e)
+      throw e
+    }
+  }
+}
+
 val DatabaseModule =
   module {
     single<Json> {
@@ -474,7 +506,7 @@ val DatabaseModule =
       Room
         .databaseBuilder(context, MpvExDatabase::class.java, "mpvex.db")
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
         .fallbackToDestructiveMigration(true) // Fallback if migration fails (last resort)
         .build()
     }

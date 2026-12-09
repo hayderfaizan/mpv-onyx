@@ -724,6 +724,20 @@ class PlayerViewModel(
     }
   }
 
+  /**
+   * Immediate, ordered pause for seekbar scrubbing. The async pause() /
+   * unpause() pair could run out of order on a quick seek, leaving the
+   * video paused after forwarding. Setting the property directly is
+   * synchronous, so pause-then-resume always lands in that order.
+   */
+  fun pauseImmediate() {
+    MPVLib.setPropertyBoolean("pause", true)
+  }
+
+  fun unpauseImmediate() {
+    MPVLib.setPropertyBoolean("pause", false)
+  }
+
   fun unpause() {
     viewModelScope.launch(Dispatchers.IO) {
       withContext(Dispatchers.Main) { host.requestAudioFocus() }

@@ -14,8 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * Small plain-text format badges shared by the player (below the title) and
- * the library (file rows). Same values as Media Info, kept small and simple.
+ * Small plain-text format badges for library file rows. Same values as
+ * Media Info, kept small and simple. Badges never appear on the playback
+ * screen.
  */
 object FormatBadges {
   fun containerBadge(fileName: String): String? {
@@ -57,45 +58,21 @@ object FormatBadges {
     }
   }
 
-  fun audioCodecBadge(codec: String?): String? {
-    if (codec.isNullOrBlank()) return null
-    return codec.uppercase()
-  }
-
-  /** Badges for the currently playing file, from mpv properties + file name. */
-  fun forPlayingFile(
-    fileName: String,
-    height: Int,
-    videoCodec: String?,
-    fps: Double?,
-    audioCodec: String?,
-    gamma: String?,
-  ): List<String> {
-    val badges = mutableListOf<String>()
-    containerBadge(fileName)?.let { badges.add(it) }
-    if (height > 0) badges.add("${height}p")
-    videoCodecBadge(videoCodec)?.let { badges.add(it) }
-    val gammaLower = gamma?.lowercase().orEmpty()
-    when {
-      gammaLower.contains("hlg") -> badges.add("HLG")
-      gammaLower.contains("pq") -> badges.add("HDR10")
-    }
-    if (fps != null && fps > 0) badges.add("${fps.toInt()} fps")
-    audioCodecBadge(audioCodec)?.let { badges.add(it) }
-    return badges.distinct().take(6)
-  }
-
   /** Badges for a library row, from the cached video metadata + file path. */
   fun forLibraryFile(
     path: String,
     height: Int,
     fps: Float,
+    videoCodec: String = "",
+    hdrType: String = "",
   ): List<String> {
     val badges = mutableListOf<String>()
     containerBadge(path)?.let { badges.add(it) }
     if (height > 0) badges.add("${height}p")
+    videoCodecBadge(videoCodec)?.let { badges.add(it) }
+    if (hdrType.isNotBlank()) badges.add(hdrType)
     if (fps > 0) badges.add("${fps.toInt()} fps")
-    return badges.distinct().take(3)
+    return badges.distinct().take(5)
   }
 }
 

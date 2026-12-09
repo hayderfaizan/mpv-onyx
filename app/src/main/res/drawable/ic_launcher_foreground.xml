@@ -3,40 +3,23 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <!-- Tech hexagon shell -->
-  <path
-      android:fillColor="#0B1116"
-      android:strokeColor="#22303B"
-      android:strokeWidth="2.5"
-      android:pathData="M54,22 L82,38 L82,70 L54,86 L26,70 L26,38 Z"/>
-  <path
-      android:strokeColor="#16212B"
-      android:strokeWidth="2"
-      android:pathData="M26,38 L54,54 L82,38"/>
-  <!-- Circuit traces -->
-  <path
-      android:strokeColor="#00E5A0"
-      android:strokeWidth="2.5"
-      android:pathData="M32,65 L40,65"/>
+  <!-- Orbit ring around the play mark -->
+  <group
+      android:pivotX="54"
+      android:pivotY="54"
+      android:rotation="-24">
+    <path
+        android:strokeColor="#00E5A0"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M20.5,47.5 A34,16 0 1,1 20.5,60.5"/>
+  </group>
+  <!-- Play mark -->
   <path
       android:fillColor="#00E5A0"
-      android:pathData="M32,62.5 a2.5,2.5 0 1,0 0.01,0 Z"/>
+      android:pathData="M44,38 L44,70 L71,54 Z"/>
+  <!-- Orbit dot -->
   <path
-      android:strokeColor="#00E5A0"
-      android:strokeWidth="2.5"
-      android:pathData="M68,43 L76,43"/>
-  <path
-      android:fillColor="#00E5A0"
-      android:pathData="M76,40.5 a2.5,2.5 0 1,0 0.01,0 Z"/>
-  <!-- Play ribbon with detached tip -->
-  <path
-      android:fillColor="#00E5A0"
-      android:pathData="M43,36 L43,72 L66,54 Z"/>
-  <path
-      android:fillColor="#00E5A0"
-      android:pathData="M70,48 L78,54 L70,60 Z"/>
-  <path
-      android:strokeColor="#050607"
-      android:strokeWidth="3"
-      android:pathData="M43,62 L57,50"/>
+      android:fillColor="#F5F8F7"
+      android:pathData="M79,27.5 a3.2,3.2 0 1,0 0.01,0 Z"/>
 </vector>

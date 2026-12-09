@@ -241,7 +241,7 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
               when {
                 isReorderMode -> isReorderMode = false
                 selectionManager.isInSelectionMode -> selectionManager.clear()
-                else -> backStack.removeLastOrNull()
+                else -> if (backStack.size > 1) backStack.removeLastOrNull()
               }
             },
             onCancelSelection = { selectionManager.clear() },

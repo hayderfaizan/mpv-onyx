@@ -492,7 +492,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
             onBackClick = if (isAtRoot) {
               null
             } else {
-              { backstack.removeLastOrNull() }
+              { if (backstack.size > 1) backstack.removeLastOrNull() }
             },
             onCancelSelection = {
               folderSelectionManager.clear()

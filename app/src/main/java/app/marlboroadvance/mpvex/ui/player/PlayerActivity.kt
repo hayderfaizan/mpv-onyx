@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import app.marlboroadvance.mpvex.MainActivity
 import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -489,6 +490,18 @@ class PlayerActivity :
       return
     }
 
+    // Background playback wanted (music mode always, video when armed or
+    // automatic background is on): Back goes to the library and playback
+    // keeps going with its notification, like a music player. Only a
+    // plain video Back closes the player.
+    val backgroundWanted = isManualBackgroundPlayback ||
+      viewModel.audioOnly.value ||
+      audioPreferences.automaticBackgroundPlayback.get()
+    if (backgroundWanted && isReady) {
+      goToLibraryKeepingPlayback()
+      return
+    }
+
     // Check if auto PIP is enabled - enter PIP mode instead of finishing
     if (playerPreferences.autoPiPOnNavigation.get() && isReady) {
       pipHelper.enterPipMode()
@@ -497,6 +510,20 @@ class PlayerActivity :
 
     isUserFinishing = true
     finish()
+  }
+
+  /**
+   * Leaves the player screen for the library without stopping playback.
+   * The player activity stays alive underneath with its notification
+   * service running; tapping the notification (or Back from the library)
+   * returns to it.
+   */
+  private fun goToLibraryKeepingPlayback() {
+    startBackgroundPlayback()
+    val intent = Intent(this, MainActivity::class.java).apply {
+      addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+    }
+    startActivity(intent)
   }
 
   @RequiresApi(Build.VERSION_CODES.P)
@@ -509,10 +536,7 @@ class PlayerActivity :
         ) {
         PlayerControls(
           viewModel = viewModel,
-          onBackPress = {
-            isUserFinishing = true
-            finish()
-          },
+          onBackPress = { handleBackPress() },
           modifier = Modifier,
         )
         }
@@ -1145,6 +1169,16 @@ class PlayerActivity :
       applyEqualizer()
       applyAudioOnly()
       applyDynamicRefreshRate()
+      // Background settings may have changed in Settings: start the
+      // service if background playback is now wanted, stop it if not.
+      if (audioPreferences.automaticBackgroundPlayback.get() ||
+        isManualBackgroundPlayback ||
+        viewModel.audioOnly.value
+      ) {
+        startBackgroundPlayback()
+      } else if (!isManualBackgroundPlayback) {
+        endBackgroundPlayback()
+      }
     }
   }
 
@@ -1770,8 +1804,17 @@ class PlayerActivity :
       mediaIdentifier = getMediaIdentifier(intent, fileName)
     }
 
-    // Start media notification service (like YouTube - always show notification)
-    startBackgroundPlayback()
+    // Start the media notification service only when background playback
+    // is actually wanted: automatic background on, headset mode armed, or
+    // audio-only. Starting it for every video wastes battery and shows a
+    // notification the user never asked for.
+    if (audioPreferences.automaticBackgroundPlayback.get() ||
+      isManualBackgroundPlayback ||
+      audioPreferences.audioOnlyMode.get() ||
+      launchAudioOnly
+    ) {
+      startBackgroundPlayback()
+    }
 
     applyEqualizer()
     applyAudioOnly()
@@ -2936,6 +2979,11 @@ class PlayerActivity :
     } else {
       Log.d(TAG, "User disarmed background playback")
       viewModel.showToast(getString(app.marlboroadvance.mpvex.R.string.toast_background_playback_off))
+      // Nothing wants background playback anymore: stop the service so
+      // the notification goes away with it.
+      if (!audioPreferences.automaticBackgroundPlayback.get() && !viewModel.audioOnly.value) {
+        endBackgroundPlayback()
+      }
     }
   }
 
@@ -2970,17 +3018,36 @@ class PlayerActivity :
    * rate when nothing fits.
    */
   private fun applyDynamicRefreshRate() {
-    if (!decoderPreferences.dynamicRefreshRate.get()) return
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+    if (!decoderPreferences.dynamicRefreshRate.get()) {
+      // Turned off (possibly just now in Settings): restore the normal
+      // rate immediately instead of waiting for the player to close.
+      clearDynamicRefreshRate()
+      return
+    }
     lifecycleScope.launch {
       kotlinx.coroutines.delay(400)
       if (!mpvInitialized || isFinishing || !decoderPreferences.dynamicRefreshRate.get()) return@launch
-      val fps = runCatching { MPVLib.getPropertyDouble("container-fps") }.getOrNull() ?: return@launch
+      // estimated-vf-fps is the real playback rate; container-fps is only
+      // the container's nominal rate and is wrong for variable-rate files.
+      val fps = runCatching { MPVLib.getPropertyDouble("estimated-vf-fps") }.getOrNull()
+        ?.takeIf { it > 0 }
+        ?: runCatching { MPVLib.getPropertyDouble("container-fps") }.getOrNull()
+        ?: return@launch
       if (fps <= 0) return@launch
       runCatching {
-        @Suppress("DEPRECATION")
-        val modes = windowManager.defaultDisplay.supportedModes
-        val best = modes.minByOrNull { mode ->
+        val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          display
+        } else {
+          @Suppress("DEPRECATION")
+          windowManager.defaultDisplay
+        } ?: return@runCatching
+        val modes = display.supportedModes
+        // Never trade resolution for refresh rate: only consider modes at
+        // the panel's full resolution, then match the refresh rate.
+        val maxArea = modes.maxOfOrNull { it.physicalWidth.toLong() * it.physicalHeight } ?: 0L
+        val candidates = modes.filter { it.physicalWidth.toLong() * it.physicalHeight == maxArea }
+        val best = candidates.minByOrNull { mode ->
           val rate = mode.refreshRate.toDouble()
           val multiple = rate / fps
           val nearestMultiple = Math.round(multiple).toDouble()

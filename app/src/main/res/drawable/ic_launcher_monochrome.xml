@@ -3,14 +3,23 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <path
-      android:strokeColor="#FFFFFFFF"
-      android:strokeWidth="3"
-      android:pathData="M54,22 L82,38 L82,70 L54,86 L26,70 L26,38 Z"/>
+  <!-- Orbit ring around the play mark -->
+  <group
+      android:pivotX="54"
+      android:pivotY="54"
+      android:rotation="-24">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M20.5,47.5 A34,16 0 1,1 20.5,60.5"/>
+  </group>
+  <!-- Play mark -->
   <path
       android:fillColor="#FFFFFFFF"
-      android:pathData="M43,36 L43,72 L66,54 Z"/>
+      android:pathData="M44,38 L44,70 L71,54 Z"/>
+  <!-- Orbit dot -->
   <path
       android:fillColor="#FFFFFFFF"
-      android:pathData="M70,48 L78,54 L70,60 Z"/>
+      android:pathData="M79,27.5 a3.2,3.2 0 1,0 0.01,0 Z"/>
 </vector>

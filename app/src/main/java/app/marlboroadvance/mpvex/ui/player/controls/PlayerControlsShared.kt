@@ -850,7 +850,6 @@ fun RenderPlayerButton(
     // Removed from the player: audio lives on the main screen's Audio tab.
     // Kept so the 'when' stays exhaustive and old saved layouts naming it
     // still parse.
-    PlayerButton.AUDIO_ONLY -> { /* Do nothing */ }
 
     PlayerButton.NONE -> { /* Do nothing */
     }

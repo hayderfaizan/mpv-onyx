@@ -39,16 +39,21 @@ object AudioFilters {
     gains.take(10).joinToString(",") { it.coerceIn(-12, 12).toString() }
 
   fun equalizerChain(gains: List<Int>): String =
-    frequencies.zip(gains).joinToString(",") { (freq, gain) ->
-      "equalizer=f=$freq:width_type=o:width=2:g=$gain"
-    }
+    // Bands at 0 dB do nothing but still cost CPU, so they are left out.
+    // On the Flat preset this makes the chain empty: no filters at all.
+    frequencies.zip(gains)
+      .filter { (_, gain) -> gain != 0 }
+      .joinToString(",") { (freq, gain) ->
+        "equalizer=f=$freq:width_type=o:width=2:g=$gain"
+      }
 
   /** Full `af` chain for the current audio preferences. Empty when nothing is on. */
   fun buildAfChain(audioPreferences: AudioPreferences): String {
     val parts = mutableListOf<String>()
     if (audioPreferences.equalizerEnabled.get()) {
       val gains = parseGains(audioPreferences.equalizerGains.get())
-      parts.add(equalizerChain(gains))
+      val chain = equalizerChain(gains)
+      if (chain.isNotEmpty()) parts.add(chain)
     }
     if (audioPreferences.volumeNormalization.get()) {
       parts.add("dynaudnorm")
